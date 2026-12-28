@@ -11,7 +11,7 @@ small{color:#a79fd0;display:block;margin-top:16px}
 </style></head><body>
 <h1>Connection check</h1><p id="s">Connecting…</p><ul id="l"></ul><a href="./" id="go">Open the game</a>
 <small>Keep this page open on two devices. If each one shows up on the other, you can play together.</small>
-<script src="online.js?v=1798430216"></script><script src="trystero.js?v=1798430216"></script><script src="link.js?v=1798430216"></script>
+<script src="online.js?v=1798430331"></script><script src="trystero.js?v=1798430331"></script><script src="link.js?v=1798430331"></script>
 <script>
 (async()=>{const Q=new URLSearchParams(location.search),name=(Q.get('n')||'Device '+Math.random().toString(36).slice(2,5).toUpperCase()).slice(0,14),t0=performance.now(),seen=new Map(),$=i=>document.getElementById(i);
 const c={...window.CREW_ONLINE};if(Q.has('norelay'))c.sb=null;if(Q.has('nodirect'))c.rtc={iceServers:[],iceTransportPolicy:'relay'};
@@ -22,5 +22,10 @@ setInterval(()=>{link.presence({n:name,z:1,g:0,c:++n});},100);
 setInterval(()=>{const L=[];for(const p of link.peersRaw.values()){const r=seen.get(p.peer);if(!r)continue;const t=performance.now();if(t-r.t>2000){r.hz=r.n/((t-r.t)/1000);r.n=0;r.t=t;}L.push([String(p.presence.n||'Player').slice(0,14),(p.pid?'Direct link':'Backup link')+' · found in '+(r.first/1000).toFixed(1)+' s · '+r.hz.toFixed(0)+' updates/s']);}
  $('s').textContent=(link.isPrivate?'Private world '+link.world.toUpperCase()+'. ':'')+'You are '+name+'. '+(L.length?L.length+(L.length===1?' other player':' other players')+' connected.':'No one else here yet.')+' Backup link: '+(link.st.relay?'ready':'not connected')+'.';
  $('l').replaceChildren(...L.map(([a,b])=>{const li=document.createElement('li'),x=document.createElement('b'),y=document.createElement('span');x.textContent=a;y.textContent=b;li.append(x,y);return li;}));},500);
+if(Q.has('d')){const o=document.createElement('p');o.id='diag';document.body.append(o);const D={};
+ const show=()=>{o.textContent=JSON.stringify(D);};
+ setInterval(()=>{try{const k=Trystero.getRelaySockets();D.relays=Object.fromEntries(Object.entries(k).map(([u,w])=>[u.replace('wss://',''),w.readyState]));}catch(e){D.relays=String(e);}D.link=link.st;show();},1000);
+ const loop=async(name,cfg)=>{try{const a=new RTCPeerConnection(cfg),b=new RTCPeerConnection(cfg),cs=[];a.onicecandidate=e=>{if(e.candidate){cs.push(e.candidate.type+'/'+e.candidate.protocol);b.addIceCandidate(e.candidate).catch(()=>{});}};b.onicecandidate=e=>e.candidate&&a.addIceCandidate(e.candidate).catch(()=>{});const ch=a.createDataChannel('x');ch.onopen=()=>{D[name].open=true;show();};D[name]={open:false,cs};a.oniceconnectionstatechange=()=>{D[name].ice=a.iceConnectionState;show();};await a.setLocalDescription();await b.setRemoteDescription(a.localDescription);await b.setLocalDescription();await a.setRemoteDescription(b.localDescription);}catch(e){D[name]=String(e);show();}};
+ loop('rtcLocal',{});loop('rtcStun',{iceServers:[{urls:'stun:stun.l.google.com:19302'}]});}
 })();
 </script></body></html>

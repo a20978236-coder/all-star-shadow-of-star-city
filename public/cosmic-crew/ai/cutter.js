@@ -1,0 +1,19 @@
+/* Finds a character in a picture, right here on the device: nothing is uploaded.
+   Models: MobileSAM (Apache-2.0) to cut the character out, BlazePose (Apache-2.0) to guess where arms and legs are. Runtime: ONNX Runtime Web (MIT). */
+'use strict';
+importScripts('ort.wasm.min.js');
+const dir=self.location.href.replace(/[^/]*$/,'');ort.env.wasm.numThreads=1;ort.env.wasm.simd=true;ort.env.wasm.wasmPaths=dir;ort.env.logLevel='error';
+let S=null,emb=null;const V=self.location.search;
+const SZ={'ort-wasm-simd.wasm':10551547,'cut_enc.onnx':7368485,'cut_dec.onnx':4659290,'pose.onnx':1441740},ALL=Object.values(SZ).reduce((a,b)=>a+b,0);
+async function load(){if(S)return;const got={};const tell=()=>postMessage({t:'load',f:Math.min(1,Object.values(got).reduce((a,b)=>a+b,0)/ALL)});
+ const get=async n=>{const r=await fetch(dir+n);if(!r.ok)throw new Error(n+' '+r.status);if(!r.body||!r.body.getReader){const b=new Uint8Array(await r.arrayBuffer());got[n]=SZ[n];tell();return b;}const rd=r.body.getReader(),L=[];let k=0,last=0;for(;;){const{done,value}=await rd.read();if(done)break;L.push(value);k+=value.length;got[n]=Math.min(k,SZ[n]);if(k-last>200000){last=k;tell();}}got[n]=SZ[n];tell();const o=new Uint8Array(k);let p=0;for(const c of L){o.set(c,p);p+=c.length;}return o;};
+ const[w,a,b,c]=await Promise.all(Object.keys(SZ).map(get));ort.env.wasm.wasmPaths={'ort-wasm-simd.wasm':URL.createObjectURL(new Blob([w],{type:'application/wasm'})),'ort-wasm.wasm':dir+'ort-wasm-simd.wasm'};
+ const o={executionProviders:['wasm'],graphOptimizationLevel:'all'};const p=await ort.InferenceSession.create(c,o),d=await ort.InferenceSession.create(b,o),e=await ort.InferenceSession.create(a,o);S={p,d,e};}
+onmessage=async ev=>{const m=ev.data;try{
+ if(m.t==='see'){await load();postMessage({t:'look'});const t0=performance.now();let pts=null;try{const x=new Float32Array(256*256*3);for(let i=0;i<256*256;i++)for(let k=0;k<3;k++)x[i*3+k]=m.pose[i*4+k]/255;const r=await S.p.run({input_1:new ort.Tensor('float32',x,[1,256,256,3])}),q=r.Identity.data;pts=[];for(let i=0;i<33;i++)pts.push([q[i*5]/256,q[i*5+1]/256,1/(1+Math.exp(-q[i*5+3]))]);}catch(e){pts=null;}
+  postMessage({t:'pose',id:m.id,pts});const N=512,x=new Float32Array(3*N*N),M=[123.675,116.28,103.53],D=[58.395,57.12,57.375];for(let y=0;y<m.h;y++)for(let i=0;i<m.w;i++)for(let k=0;k<3;k++)x[k*N*N+y*N+i]=(m.img[(y*m.w+i)*4+k]-M[k])/D[k];
+  const r=await S.e.run({x:new ort.Tensor('float32',x,[1,3,N,N])});emb=r.e;postMessage({t:'seen',id:m.id,ms:performance.now()-t0});}
+ else if(m.t==='cut'){if(!emb)return;/* several ways of asking, several answers each: keep the one that is sure of itself, covers the body, and does not run along the edges of the frame */
+  const N=128,W=Math.max(8,Math.round(m.w/4)),H=Math.max(8,Math.round(m.h/4));let best=null,bs=-1e9;for(const q of m.sets){const n=q.p.length/2,r=await S.d.run({e:emb,p:new ort.Tensor('float32',Float32Array.from(q.p),[1,n,2]),l:new ort.Tensor('float32',Float32Array.from(q.l),[1,n])}),M=r.m.data,I=r.i.data;for(let c=0;c<4;c++){const o=c*N*N,at=(x,y)=>M[o+Math.min(H-1,Math.max(0,y))*N+Math.min(W-1,Math.max(0,x))];let hi=0,lo=0,ar=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=M[o+y*N+x];if(v>1)hi++;if(v>-1)lo++;if(v>0)ar++;}ar/=W*H;let e=0,t=0;for(let x=1;x<W-1;x++){t++;if(at(x,1)>0)e++;}for(let y=1;y<H*.8;y++){t+=2;if(at(1,y)>0)e++;if(at(W-2,y)>0)e++;}let cv=0;for(const p of m.on)if(at(Math.floor(p[0]/4),Math.floor(p[1]/4))>0)cv++;let bad=0;for(const p of m.off)if(at(Math.floor(p[0]/4),Math.floor(p[1]/4))>0)bad++;const sc=hi/Math.max(1,lo)+I[c]*.6+cv/Math.max(1,m.on.length)*1.6-e/t*1.5+Math.min(ar,.6)*.8-bad*.5;if(sc>bs){bs=sc;best=M.slice(o,o+N*N);}}}
+  postMessage({t:'cut',id:m.id,m:best},[best.buffer]);}
+}catch(e){postMessage({t:'fail',id:m.id,e:String(e&&e.message||e)});}};

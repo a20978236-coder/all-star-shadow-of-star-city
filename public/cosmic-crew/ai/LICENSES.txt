@@ -1,0 +1,4 @@
+Picture tools used by the hero creator (they run on your own device):
+- MobileSAM, (c) Kyung Hee University, Apache License 2.0, https://github.com/ChaoningZhang/MobileSAM (weights reduced to 8 bit)
+- MediaPipe BlazePose, (c) Google, Apache License 2.0, https://github.com/google-ai-edge/mediapipe (converted, 8 bit)
+- ONNX Runtime Web, (c) Microsoft, MIT License, https://github.com/microsoft/onnxruntime

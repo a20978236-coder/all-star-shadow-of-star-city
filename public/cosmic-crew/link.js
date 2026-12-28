@@ -9,8 +9,8 @@ const me=rid(14),peers=new Map(),L=[],st={direct:0,relay:false,relays:0,err:''};
 const now=()=>performance.now();
 const self=()=>({peer:me,by:null,isMe:true,sameTab:true,kind:'viewer',guest:false,presence:mine});
 const fire=()=>{if(T)return;T=setTimeout(()=>{T=0;const c={peers:[self(),...peers.values()],joined:[...J].map(p=>peers.get(p)).filter(Boolean),updated:[...U].filter(p=>!J.has(p)).map(p=>peers.get(p)).filter(Boolean),left:X};J=new Set();U=new Set();X=[];for(const f of L)try{f(c);}catch(e){console.error(e);}},0);};
-const linked=p=>!!p.pid;
-function hear(m,pid,relay){if(!m||typeof m.i!=='string'||m.i.length>20||m.i===me)return;let p=peers.get(m.i);if(!p){if(peers.size>40)return;p={peer:m.i,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:{},q:-1,pid:null,rl:0,t0:now()};peers.set(m.i,p);J.add(m.i);sendT(0);}
+const linked=p=>!!p.pid,gone=new Map();
+function hear(m,pid,relay){if(!m||typeof m.i!=='string'||m.i.length>20||m.i===me)return;if(m.x){gone.set(m.i,now());drop(m.i);return;}if(gone.has(m.i)){if(now()-gone.get(m.i)<1500)return;gone.delete(m.i);}let p=peers.get(m.i);if(!p){if(peers.size>40)return;p={peer:m.i,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:{},q:-1,pid:null,rl:0,t0:now()};peers.set(m.i,p);J.add(m.i);sendT(0);}
  p.at=now();if(relay)p.rl=now();else if(pid){p.pid=pid;}if(typeof m.q==='number'&&m.s&&typeof m.s==='object'){if(m.q<=p.q)return;p.q=m.q;p.presence=m.s;U.add(m.i);}fire();}
 function drop(id){const p=peers.get(id);if(!p)return;peers.delete(id);J.delete(id);U.delete(id);X.push(p);fire();}
 /* ---------------- direct */
@@ -32,13 +32,14 @@ const say=p=>tx('broadcast',{type:'broadcast',event:'s',payload:p});const hello=
 /* who needs the relay: heard there, but no direct link after a few seconds */
 const need=()=>[...peers.values()].some(p=>!linked(p)&&now()-p.t0>3500&&now()-p.rl<9000);
 let rT=0,hT=0;setInterval(()=>{const t=now();st.direct=0;for(const p of[...peers.values()]){if(linked(p))st.direct++;if(t-p.at>(linked(p)?6500:12000))drop(p.peer);}
- if(joined){if(need()){if(t-rT>190&&rS!==seq){rT=t;rS=seq;hello();}}else if(t-hT>(peers.size?6000:3500)){hT=t;hello();}}
+ if(joined){if(need()){if(t-rT>Math.max(170,(peers.size+1)**2*12)&&rS!==seq){rT=t;rS=seq;hello();}}else if(t-hT>(peers.size?6000:3500)){hT=t;hello();}}
  if(ws&&ws.readyState===1&&t-hb>25000){hb=t;tx('heartbeat',{},'phoenix');}
  /* the shared world is full: the newest players open the next one */
  if(base==='main'&&t-born>7000&&peers.size>=MAX){const o=[me,...peers.keys()].sort();if(o.indexOf(me)>=MAX)go('main'+(++hop),true);}},60);let rS=-1;
-async function go(w,keep){world=w;if(!keep){base=w;hop=1;}for(const id of[...peers.keys()])drop(id);born=now();await close();if(ws){const o=ws;ws=null;try{o.close();}catch(e){}}joined=false;open();dial();}
+const bye=()=>{const m={i:me,x:1};if(joined)say(m);if(act)try{act.send(m).catch(()=>{});}catch(e){}};
+async function go(w,keep){bye();world=w;if(!keep){base=w;hop=1;}for(const id of[...peers.keys()])drop(id);born=now();await close();if(ws){const o=ws;ws=null;try{o.close();}catch(e){}}joined=false;open();dial();}
 let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=now();else if(hidAt&&now()-hidAt>20000){hidAt=0;go(world,true);}});
-addEventListener('pagehide',()=>{try{mine={...mine,z:1,s:null};seq++;hello();room&&room.leave();}catch(e){}});
+addEventListener('pagehide',()=>{try{bye();room&&room.leave();}catch(e){}});addEventListener('pageshow',e=>{if(e.persisted)go(world,true);});
 open();dial();
 const url=w=>location.origin+location.pathname.replace(/index\.html$/,'')+(w==='main'||/^main\d$/.test(w)?'':'#w='+w);
 return{me,st,get world(){return world;},get isPrivate(){return base!=='main';},peersRaw:peers,url:()=>url(base),

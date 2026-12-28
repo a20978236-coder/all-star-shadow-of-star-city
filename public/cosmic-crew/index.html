@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>The Cosmic Crew</title><script>window.VQ="?v=1798487809"</script>
+<title>The Cosmic Crew</title><script>window.VQ="?v=1798499439"</script>
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta property="og:title" content="The Cosmic Crew"><meta property="og:description" content="Play online with friends. Pick a hero, or turn any picture into your own, and drop into the same world."><meta property="og:url" content="https://a20978236-coder.github.io/all-star-shadow-of-star-city/cosmic-crew/"><meta property="og:image" content="https://a20978236-coder.github.io/all-star-shadow-of-star-city/cosmic-crew/share.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="The Cosmic Crew: a 3D online open-world action game that plays in the browser on a phone or computer. Pick one of six blocky heroes, All-Star, Eclipse, Light, Sylthara, Sen or Yoonchae, or make your own hero, and explore the OC Verse: a shining city, snowy mountains, volcanoes, a circus, a nightclub, islands in the sky, an underwater world, and planets in space with giant bosses to beat together. Friends who open the shared page play in the same world.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -221,6 +221,29 @@ body.talk .ctl,body.talk #stick,body.talk #ctx,body.talk #mark,body.talk #tip,bo
 .clb u{display:block;height:10px;background:#ffffff26;border-radius:5px;overflow:hidden;text-decoration:none}
 .clb i{display:block;height:100%;width:3%;background:var(--cy);transition:width .45s linear}
 #cbody .pri{background:var(--cy);color:#0b0a26;font-weight:800}
+#crea #ptext{height:auto;padding:10px 12px;line-height:1.35;resize:none;display:block;font-size:16.5px}
+#crea .pnt{border-left:4px solid var(--cy);background:#17124a;padding:8px 12px}
+.pnt p{margin:3px 0;font-size:14.5px;line-height:1.4;color:#fff}
+#crea .pmv{display:grid;grid-template-columns:50px 1fr;gap:0 12px;align-items:center;text-align:left;padding:8px 12px;min-height:72px}
+.pmv img,.shg img{image-rendering:pixelated}
+.pmv img{width:50px;height:50px}
+.pmv span{display:block;min-width:0}
+.pmv small{display:block;font-size:12.5px;font-weight:700;color:#b9beff}
+.pmv b{display:block;font-size:16.5px;font-style:italic;line-height:1.2}
+.pmv em{display:block;font-style:normal;font-weight:500;font-size:13.5px;line-height:1.35;color:#dfe2ff;margin-top:2px}
+.pmo{display:flex;flex-direction:column;gap:8px;padding:4px 0 10px 12px;border-left:4px solid var(--cy)}
+.pmo>*{flex:none}
+.shg{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px}
+#crea .shg button{padding:4px;min-height:52px;display:grid;place-items:center}
+.shg img{width:38px;height:38px}
+.drw{display:flex;flex-direction:column;gap:8px}
+.drw canvas{width:min(100%,300px);aspect-ratio:1;touch-action:none;border:2px solid #ffffff40;align-self:center}
+.pxs{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+#crea .pxs button{padding:0;min-height:42px;border:2px solid #ffffff40;font-size:12px}
+#crea .pxs button.sel{border-color:#fff;outline:2px solid var(--cy)}
+.clb i.ind{width:35%!important;animation:ind 1.3s ease-in-out infinite alternate}
+@keyframes ind{to{margin-left:65%}}
+#crea .pexs button{flex:1 1 44%}
 </style>
 </head>
 <body>
@@ -265,8 +288,8 @@ body.talk .ctl,body.talk #stick,body.talk #ctx,body.talk #mark,body.talk #tip,bo
 <div id="fade"></div>
 <div id="load"><p id="lt">Building the worlds</p><i><b id="lb"></b></i></div>
 <script>window.LOOP_LEN=13.80090650857248;const LB=w=>document.getElementById('lb').style.width=w+'%';if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');</script>
-<script src="moves.js?v=1798487809"></script><script src="sen.js?v=1798487809"></script><script src="heroes.js?v=1798487809"></script><script src="forms.js?v=1798487809"></script><script src="greeny.js?v=1798487809"></script><script src="cast.js?v=1798487809"></script><script src="design.js?v=1798487809"></script><script src="forge.js?v=1798487809"></script><script src="picture.js?v=1798487809"></script><script src="blockify.js?v=1798487809"></script><script>LB(40)</script>
-<script src="engine.js?v=1798487809"></script><script src="islands.js?v=1798487809"></script><script src="verse.js?v=1798487809"></script><script src="space.js?v=1798487809"></script><script src="evil.js?v=1798487809"></script><script src="mirror.js?v=1798487809"></script><script src="world.js?v=1798487809"></script><script src="online.js?v=1798487809"></script><script src="trystero.js?v=1798487809"></script><script src="link.js?v=1798487809"></script><script src="net.js?v=1798487809"></script><script src="game.js?v=1798487809"></script>
+<script src="moves.js?v=1798499439"></script><script src="sen.js?v=1798499439"></script><script src="heroes.js?v=1798499439"></script><script src="forms.js?v=1798499439"></script><script src="greeny.js?v=1798499439"></script><script src="cast.js?v=1798499439"></script><script src="power.js?v=1798499439"></script><script src="design.js?v=1798499439"></script><script src="forge.js?v=1798499439"></script><script src="picture.js?v=1798499439"></script><script src="blockify.js?v=1798499439"></script><script>LB(40)</script>
+<script src="engine.js?v=1798499439"></script><script src="islands.js?v=1798499439"></script><script src="verse.js?v=1798499439"></script><script src="space.js?v=1798499439"></script><script src="evil.js?v=1798499439"></script><script src="mirror.js?v=1798499439"></script><script src="world.js?v=1798499439"></script><script src="online.js?v=1798499439"></script><script src="trystero.js?v=1798499439"></script><script src="link.js?v=1798499439"></script><script src="net.js?v=1798499439"></script><script src="game.js?v=1798499439"></script>
 <script>
 {const L=['./three.module.min.js','https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js','https://unpkg.com/three@0.170.0/build/three.module.min.js'];LB(55);
 const fail=m=>{document.getElementById('lt').textContent=m;console.error(m);};

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Connection check · The Cosmic Crew</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#0c0a24;color:#efeaff;font:16px/1.45 Inter,system-ui,sans-serif;padding:max(24px,env(safe-area-inset-top)) 20px 32px;max-width:560px;margin-inline:auto}
+h1{font-size:24px;margin:0 0 6px;text-wrap:balance}p{margin:0 0 14px;color:#c5bde8}
+ul{list-style:none;padding:0;margin:0 0 20px;display:grid;gap:8px}li{background:#1a1640;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px}li b{font-weight:650}li span{color:#8fe9ff;text-align:right}
+a{display:block;text-align:center;background:#8fe9ff;color:#0c0a24;font-weight:700;text-decoration:none;border-radius:12px;padding:14px}
+small{color:#a79fd0;display:block;margin-top:16px}
+</style></head><body>
+<h1>Connection check</h1><p id="s">Connecting…</p><ul id="l"></ul><a href="./" id="go">Open the game</a>
+<small>Keep this page open on two devices. If each one shows up on the other, you can play together.</small>
+<script src="online.js?v=1798430216"></script><script src="trystero.js?v=1798430216"></script><script src="link.js?v=1798430216"></script>
+<script>
+(async()=>{const Q=new URLSearchParams(location.search),name=(Q.get('n')||'Device '+Math.random().toString(36).slice(2,5).toUpperCase()).slice(0,14),t0=performance.now(),seen=new Map(),$=i=>document.getElementById(i);
+const c={...window.CREW_ONLINE};if(Q.has('norelay'))c.sb=null;if(Q.has('nodirect'))c.rtc={iceServers:[],iceTransportPolicy:'relay'};
+const link=await makeLink(c);if(location.hash)$('go').href='./'+location.hash;let n=0;
+link.onPeers(ch=>{for(const p of ch.peers)if(!p.isMe){let r=seen.get(p.peer);if(!r)seen.set(p.peer,r={first:performance.now()-t0,n:0,t:performance.now(),hz:0});}
+ for(const p of [...ch.joined,...ch.updated]){const r=seen.get(p.peer);if(r)r.n++;}for(const p of ch.left)seen.delete(p.peer);});
+setInterval(()=>{link.presence({n:name,z:1,g:0,c:++n});},100);
+setInterval(()=>{const L=[];for(const p of link.peersRaw.values()){const r=seen.get(p.peer);if(!r)continue;const t=performance.now();if(t-r.t>2000){r.hz=r.n/((t-r.t)/1000);r.n=0;r.t=t;}L.push([String(p.presence.n||'Player').slice(0,14),(p.pid?'Direct link':'Backup link')+' · found in '+(r.first/1000).toFixed(1)+' s · '+r.hz.toFixed(0)+' updates/s']);}
+ $('s').textContent=(link.isPrivate?'Private world '+link.world.toUpperCase()+'. ':'')+'You are '+name+'. '+(L.length?L.length+(L.length===1?' other player':' other players')+' connected.':'No one else here yet.')+' Backup link: '+(link.st.relay?'ready':'not connected')+'.';
+ $('l').replaceChildren(...L.map(([a,b])=>{const li=document.createElement('li'),x=document.createElement('b'),y=document.createElement('span');x.textContent=a;y.textContent=b;li.append(x,y);return li;}));},500);
+})();
+</script></body></html>

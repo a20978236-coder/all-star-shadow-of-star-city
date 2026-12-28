@@ -2,7 +2,7 @@
 window.makeWorld=function(E){
 'use strict';
 const S=[],EMB=[],solids=[],bars=[],pads=[],lights=[],stars=[],slabs=[],spots={},lampsG=[];
-let sd=20261227;const R=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^(sd>>>15),sd|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;},U=(a,b)=>a+(b-a)*R(),pick=a=>a[Math.floor(R()*a.length)];
+let sd=20261227;const seed={get v(){return sd;},set v(x){sd=x;}};const R=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^(sd>>>15),sd|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;},U=(a,b)=>a+(b-a)*R(),pick=a=>a[Math.floor(R()*a.length)];
 const PI_=Math.PI,Q1=[0,0,0,1],P=84,BH=31,NB=6,EDGE=NB*P+42;
 const CY=[.10,.80,1],MAG=[1,.12,.62],GOLD=[1,.62,.12],STONE=[.115,.135,.20],ROCK=[.17,.19,.26],VERM=[.42,.055,.045],WOOD=[.12,.055,.035],ROOF=[.045,.055,.10],WARM=[1,.50,.16],CON=[.105,.105,.15],DKM=[.05,.052,.075],LGT=[.62,.60,.70],MET=[.17,.17,.23],ORG=[.62,.17,.055],WHITE=[.80,.80,.78];
 const TX=new Map([[VERM,[4,.30,0,.16]],[WOOD,[4,.62,0,.30]],[ROOF,[8,.36,.15,.16]],[ROCK,[9,.72,0,.24]],[STONE,[9,.66,0,.22]],[CON,[1,.72,0,.22]],[DKM,[5,.44,.9,.4]],[MET,[5,.34,1,.6]],[LGT,[0,.36,.45,.5]],[ORG,[0,.40,0,.25]],[WHITE,[0,.30,0,.4]]]),PAINT=[0,.5,0,.5],CARP=[0,.15,.55,.5],CONT=[15,.46,.55,.12],LEAF=[10,.62,0,.34],CLOTH_=[6,.75,0,.9],SKIN_=[12,.5,0,1],GLASS=[0,.06,0,.4];
@@ -98,15 +98,17 @@ E.addStatic(S);S.length=0;const n0=stars.length;
 spots.homeEclipse0=spots.homeEclipse;spots.homeLight0=spots.homeLight;spots.homeSylthara0=spots.homeSylthara;
 const LIB=Object.assign({portals:IL.portals,beams:IL.beams,falls:IL.falls,mist:IL.mist,regions:IL.regions},IL.lib);
 for(const[x,z,a]of[[40,EDGE-100,PI_],[-560+150,860+44,-PI_/2],[560-150,860-44,PI_/2],[32,1420-232,-PI_/2]])LIB.portal(x,z,a,'space',[.35,.55,1.3],'Space',.35);
-const VK={E,S,box,b,solid,solids,emb,light,limb,lampsG,pads,stars,spots,tower,roofStuff,billNeon,billStar,sign,lamp,car,pad,torii,lantern,pagoda,acu,roofs,R,U,pick,LIB};
+const VK={seed,E,S,box,b,solid,solids,emb,light,limb,lampsG,pads,stars,spots,tower,roofStuff,billNeon,billStar,sign,lamp,car,pad,torii,lantern,pagoda,acu,roofs,R,U,pick,LIB};
 E.decoZone=1;const VS=window.makeVerse(VK);E.addStatic(S,200,1);S.length=0;const SPC=window.makeSpace(VK,VS);{const z3=[],z2=[],z4=[];for(const q of S)(q.p[2]<2000?z3:q.p[2]<5400?z2:z4).push(q);E.addStatic(z3,260,3);E.addStatic(z2,200,2);E.addStatic(z4,200,4);S.length=0;}
-const zoneOf=(x,z)=>x>4000?1:x>-4000?0:z<2000?3:z<5400?2:4;
+const EV=window.makeEvil(VK,VS,SPC);{const Z={};for(const q of S){const z=q.p[0]>0?1:5+Math.floor((q.p[2]+9000)/3000);(Z[z]=Z[z]||[]).push(q);}for(const z in Z)E.addStatic(Z[z],200,+z);S.length=0;}
+const zoneOf=(x,z)=>x<-10000?Math.max(5,Math.min(11,5+Math.floor((z+9000)/3000))):x>4000?1:x>-4000?0:z<2000?3:z<5400?2:4;
 /* ---------------- collision grid */
 const CS=21,grid=new Map(),key=(i,j)=>(i+500)*1000+j+500;solids.forEach((s,n)=>{s.id=n;for(let i=Math.floor(s.x0/CS);i<=Math.floor(s.x1/CS);i++)for(let j=Math.floor(s.z0/CS);j<=Math.floor(s.z1/CS);j++){const k=key(i,j);(grid.get(k)||grid.set(k,[]).get(k)).push(s);}});
 const sgrid=new Map();for(const s of slabs)for(let i=Math.floor(s.x0/CS);i<=Math.floor(s.x1/CS);i++)for(let j=Math.floor(s.z0/CS);j<=Math.floor(s.z1/CS);j++){const k=key(i,j);(sgrid.get(k)||sgrid.set(k,[]).get(k)).push(s);}
 let stamp=0;const out=[];
 function near(x0,x1,z0,z1){stamp++;out.length=0;for(let i=Math.floor(x0/CS);i<=Math.floor(x1/CS);i++)for(let j=Math.floor(z0/CS);j<=Math.floor(z1/CS);j++){const l=grid.get(key(i,j));if(l)for(const s of l)if(s.k!==stamp){s.k=stamp;if(s.x1>x0&&s.x0<x1&&s.z1>z0&&s.z0<z1)out.push(s);}}return out;}
 const VOID=-900;function ground(x,z,yy=1e9){let y=0;if(x>4000){const dx=x-VS.OX;y=Math.abs(dx)>VS.HX||Math.abs(z)>VS.HZ?VOID:Math.max(-.62,VS.main.at(x,z)??-.62);for(const d of VS.discs)if(d.y>y&&yy>=d.y-1.7&&(x-d.x)*(x-d.x)+(z-d.z)*(z-d.z)<d.r*d.r)y=d.y;if(yy>12)for(const d of VS.arcs)if(d.y>y&&yy>=d.y-1.2){const q=Math.hypot(x-d.x,z-d.z);if(q>d.r0&&q<d.r1)y=d.y;}for(const f of VS.uppers){const h=f.at(x,z);if(h!==null&&h>y&&yy>h-9)y=h;}}
+ else if(x<-10000){const f=EV.fields[zoneOf(x,z)];y=f?f.at(x,z)??VOID:VOID;}
  else if(x<-4000){const f=z<2000?null:z<5400?SPC.fields.bone:SPC.fields.zyra;y=f?f.at(x,z)??VOID:VOID;}
  else if(Math.abs(x)>EDGE||Math.abs(z)>EDGE){const q=IL.ground(x,z);y=q===null?VOID:q;}const l=sgrid.get(key(Math.floor(x/CS),Math.floor(z/CS)));if(l)for(const s of l)if(x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1&&s.y>y)y=s.y;return y;}
 /* floor under a point (from height y down) */
@@ -114,8 +116,8 @@ function floorAt(x,z,y,r=.5){let g=ground(x,z,y);for(const s of near(x-r,x+r,z-r
 function ray(o,d,len,pad=0){let best=len,hit=null,n=null;const x1=o[0]+d[0]*len,z1=o[2]+d[2]*len;const L=near(Math.min(o[0],x1)-pad-.1,Math.max(o[0],x1)+pad+.1,Math.min(o[2],z1)-pad-.1,Math.max(o[2],z1)+pad+.1).slice();for(const s of L){let t0=0,t1=best,ax=-1,sg=0,ok=true;for(let k=0;k<3;k++){const lo=(k===0?s.x0:k===1?s.y0:s.z0)-pad,hi=(k===0?s.x1:k===1?s.y1:s.z1)+pad;if(Math.abs(d[k])<1e-7){if(o[k]<lo||o[k]>hi){ok=false;break;}continue;}let a=(lo-o[k])/d[k],c=(hi-o[k])/d[k],g=-1;if(a>c){const q=a;a=c;c=q;g=1;}if(a>t0){t0=a;ax=k;sg=g;}if(c<t1)t1=c;if(t0>t1){ok=false;break;}}if(ok&&t0<best&&ax>=0){best=t0;hit=s;n=[0,0,0];n[ax]=sg;}}return hit?{t:best,s:hit,n}:null;}
 E.MV.models.emblems=EMB;const er=new E.Rig('emblems',false);er.set(0,[0,0,0,1],[0,0,0],1);
 /* what you are standing on: 'l' burns, 'w' splashes */
-const kindAt=(x,z,y)=>{if(x>4000){for(const f of VS.uppers){const h=f.at(x,z);if(h!==null&&y>h-6)return f.glow(x,z)>.95?(f.y0>100?'':'l'):'';}const h=VS.main.at(x,z);if(h===null)return'';if(h<-.5&&y<.2)return'w';const q=VS.main.glow(x,z);if(q>.95){const dx=x-VS.OX;return dx>250&&dx<1120&&z<-520?'l':'';}return'';}if(x<-4000)return'';return Math.abs(x)>EDGE||Math.abs(z)>EDGE?IL.kindAt(x,z):'';};
+const kindAt=(x,z,y)=>{if(x>4000){for(const f of VS.uppers){const h=f.at(x,z);if(h!==null&&y>h-6)return f.glow(x,z)>.95?(f.y0>100?'':'l'):'';}const h=VS.main.at(x,z);if(h===null)return'';if(h<-.5&&y<.2)return'w';const q=VS.main.glow(x,z);if(q>.95){const dx=x-VS.OX;return dx>250&&dx<1120&&z<-520?'l':'';}return'';}if(x<-10000){const f=EV.fields[zoneOf(x,z)];return f&&f.burn&&f.glow(x,z)>.95?'l':'';}if(x<-4000)return'';return Math.abs(x)>EDGE||Math.abs(z)>EDGE?IL.kindAt(x,z):'';};
 /* how steep the land is, for anything that runs on it */
 const terr=(x,z,y)=>{if(x>4000){let h=VS.main.at(x,z)??VOID;for(const f of VS.uppers){const q=f.at(x,z);if(q!==null&&q>h&&y>q-9)h=q;}return h;}if(x<-4000)return ground(x,z,y);return VOID;};
-return{IL,VS,SPC,VOID,zoneOf,kindAt,terr,solids,bars,pads,lights,stars,spots,roofs,lampsG,near,ground,floorAt,ray,portals:IL.portals,EDGE,P,BH,R,count:E.chunks.length};
+return{IL,VS,SPC,EV,VOID,zoneOf,kindAt,terr,solids,bars,pads,lights,stars,spots,roofs,lampsG,near,ground,floorAt,ray,portals:IL.portals,EDGE,P,BH,R,count:E.chunks.length};
 };

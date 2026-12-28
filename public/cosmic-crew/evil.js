@@ -73,6 +73,6 @@ function mix(a,b,t){return a.map((v,i)=>v+(b[i]-v)*t);}
  for(let i=0;i<34;i++){const a=i/34*TAU,r=25.4;if(Math.abs(cos(a))<.30&&sin(a)>0)continue;const x=cx+cos(a)*r,z=cz+sin(a)*r;sh('leaf',x,y+1.3,z,2.1,1.7,2.1,LF.map(v=>v*U(.8,1.4)),{t:[10,.6,0,.35]});for(let k=0;k<4;k++)rose(x+U(-1.6,1.6),y+U(1.5,2.9),z+U(-1.6,1.6),U(.34,.60));}
  /* two still pools */for(const s of[-1,1]){sh('cyl',cx+s*12.2,y+.95,cz+4,3.9,.32,3.9,GD,{t:GT2});sh('cyl',cx+s*12.2,y+1.12,cz+4,3.55,.20,3.55,[.10,.22,.34],{t:[0,.03,.8,1]});sh('cyl',cx+s*12.2,y+2.4,cz+4,.4,1.4,.4,MB,{t:MT});rose(cx+s*12.2,y+4.4,cz+4,.95);light(cx+s*12.2,y+5,cz+5,[.2,.4,1.3],16);}
  /* pieces of mirror hanging in the air */for(let i=0;i<16;i++){const a=i*2.4,r=9+(i*5)%17,h=y+13+(i*7)%15;box(cx+cos(a)*r,h,cz-6+sin(a)*r,.07,U(.6,1.8),U(.4,1),MR,{q:E.qmul(E.qyaw(R()*6),E.qax(1,0,1,U(-.6,.6))),t:MRT,b:.02,far:1});}
- stars.push([cx,y+24,cz-20]);spots.homeYoonchae=[cx,y+.9,cz+1];spots.mirg=[cx,y+.9,cz+8];regions.push({k:'mirg',n:'Mirror Garden',p:[cx,cz],r:74,oc:1,env:'heaven',t:"Yoonchae's home"});K.pad(cx+31,cz+22,y+.3,112);K.pad(cx-31,cz+22,y+.3,112);}
+ stars.push([cx,y+24,cz-20]);spots.homeYoonchae=[cx,y+.9,cz+1];spots.mirg=[cx,y+.9,cz+8];regions.push({k:'mirg',n:'Mirror Garden',p:[cx,cz],r:74,oc:1,env:'heaven',t:'The portal here leads to the Mirror Planet'});LIB.portal(cx+15.5,cz-8,2.6,'mirrorp',[.55,.70,1.25],'Mirror Planet',y+.5);K.pad(cx+31,cz+22,y+.3,112);K.pad(cx-31,cz+22,y+.3,112);}
 E.decoZone=0;return{fields,CZ,X0};
 };

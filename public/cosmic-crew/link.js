@@ -16,13 +16,13 @@ function drop(id){const p=peers.get(id);if(!p)return;peers.delete(id);J.delete(i
 /* ---------------- direct */
 let lastS=0;const sendT=()=>{push(true);};
 function push(force){if(!act)return;const t=now();if(busy&&t-busy<1500)return;const ids=[...peers.values()].filter(linked);if(!ids.length&&!force)return;busy=t;act.send({i:me,q:seq,s:mine}).catch(()=>{}).finally(()=>{busy=0;});}
-function open(){const r=Trystero.joinRoom({appId:cfg.app,identity:'none',relayConfig:cfg.relays?{urls:cfg.relays,warnOnRelayFailure:false}:{redundancy:7,warnOnRelayFailure:false},...(cfg.rtc?{rtcConfig:cfg.rtc}:{}),...(cfg.turn?{turnConfig:cfg.turn}:{})},'crew4-'+world);room=r;act=r.makeAction('s');act2=r.makeAction('d');act2.onMessage((d,c)=>{if(room!==r||!d||typeof d!=='object')return;for(const p of peers.values())if(p.pid===c.peerId){tell(p.peer,d);break;}});act.onMessage((d,c)=>{if(room===r)hear(d,c.peerId,false);});
+function open(){const r=Trystero.joinRoom({appId:cfg.app,identity:'none',relayConfig:cfg.relays?{urls:cfg.relays,warnOnRelayFailure:false}:{redundancy:7,warnOnRelayFailure:false},...(cfg.rtc?{rtcConfig:cfg.rtc}:{}),...(cfg.turn?{turnConfig:cfg.turn}:{})},'crew5-'+world);room=r;act=r.makeAction('s');act2=r.makeAction('d');act2.onMessage((d,c)=>{if(room!==r||!d||typeof d!=='object')return;for(const p of peers.values())if(p.pid===c.peerId){tell(p.peer,d);break;}});act.onMessage((d,c)=>{if(room===r)hear(d,c.peerId,false);});
  r.onPeerJoin(c=>{const id=c&&c.peerId||c;try{act.send({i:me,q:seq,s:mine},{target:id}).catch(()=>{});}catch(e){}});
  r.onPeerLeave(c=>{const id=c&&c.peerId||c;for(const p of peers.values())if(p.pid===id){p.pid=null;if(now()-p.rl>6000)drop(p.peer);}});
  if(r.onError)r.onError(e=>{st.err=e.code||String(e);});}
 async function close(){const r=room;room=act=act2=null;try{r&&await r.leave();}catch(e){}}
 /* ---------------- relay (a public realtime channel; only carries play when a direct link is missing) */
-let ws=null,ref=0,joined=false,hb=0,wait=1500;const topic=()=>'realtime:crew4-'+world;
+let ws=null,ref=0,joined=false,hb=0,wait=1500;const topic=()=>'realtime:crew5-'+world;
 const tx=(event,payload,t)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({topic:t||topic(),event,payload,ref:String(++ref),join_ref:'1'}));};
 function dial(){if(!cfg.sb||!cfg.sb.url)return;joined=false;try{ws=new WebSocket(cfg.sb.url.replace(/^http/,'ws')+'/realtime/v1/websocket?apikey='+encodeURIComponent(cfg.sb.key)+'&vsn=1.0.0');}catch(e){return;}const w=ws;
  w.onopen=()=>{wait=1500;tx('phx_join',{config:{broadcast:{self:false,ack:false},presence:{key:''},postgres_changes:[],private:false}});};

@@ -1,5 +1,5 @@
 /* Finds a character in a picture, right here on the device: nothing is uploaded.
-   Models: MobileSAM (Apache-2.0) to cut the character out, BlazePose (Apache-2.0) to guess where arms and legs are. Runtime: ONNX Runtime Web (MIT). */
+   Models: MobileSAM (Apache-2.0) to cut the character out, BlazePose (Apache-2.0) to guess where arms and legs are, danbooru-pretrained ResNet50 by M Baas (MIT) to tell what the character wears. Runtime: ONNX Runtime Web (MIT). */
 'use strict';
 importScripts('ort.wasm.min.js');
 const dir=self.location.href.replace(/[^/]*$/,'');ort.env.wasm.numThreads=1;ort.env.wasm.simd=true;ort.env.wasm.wasmPaths=dir;ort.env.logLevel='error';
@@ -9,7 +9,11 @@ async function load(){if(S)return;const got={};const tell=()=>postMessage({t:'lo
  const get=async n=>{const r=await fetch(dir+n);if(!r.ok)throw new Error(n+' '+r.status);if(!r.body||!r.body.getReader){const b=new Uint8Array(await r.arrayBuffer());got[n]=SZ[n];tell();return b;}const rd=r.body.getReader(),L=[];let k=0,last=0;for(;;){const{done,value}=await rd.read();if(done)break;L.push(value);k+=value.length;got[n]=Math.min(k,SZ[n]);if(k-last>200000){last=k;tell();}}got[n]=SZ[n];tell();const o=new Uint8Array(k);let p=0;for(const c of L){o.set(c,p);p+=c.length;}return o;};
  const[w,a,b,c]=await Promise.all(Object.keys(SZ).map(get));ort.env.wasm.wasmPaths={'ort-wasm-simd.wasm':URL.createObjectURL(new Blob([w],{type:'application/wasm'})),'ort-wasm.wasm':dir+'ort-wasm-simd.wasm'};
  const o={executionProviders:['wasm'],graphOptimizationLevel:'all'};const p=await ort.InferenceSession.create(c,o),d=await ort.InferenceSession.create(b,o),e=await ort.InferenceSession.create(a,o);S={p,d,e};}
+/* the third tool: names what it sees (fox ears, necktie, long hair, boots...) */
+let TP=null;const eyes=()=>TP||(TP=(async()=>{const r=await fetch(dir+'eyes.onnx'+V);if(!r.ok)throw new Error('eyes '+r.status);const rd=r.body&&r.body.getReader?r.body.getReader():null;let u;if(rd){const L=[];let k=0,last=0;for(;;){const{done,value}=await rd.read();if(done)break;L.push(value);k+=value.length;if(k-last>400000){last=k;postMessage({t:'eload',f:Math.min(1,k/26083302)});}}u=new Uint8Array(k);let p=0;for(const c of L){u.set(c,p);p+=c.length;}}else u=new Uint8Array(await r.arrayBuffer());await load();postMessage({t:'eload',f:1});return ort.InferenceSession.create(u,{executionProviders:['wasm'],graphOptimizationLevel:'all'});})().catch(e=>{TP=null;throw e;}));
 onmessage=async ev=>{const m=ev.data;try{
+ if(m.t==='warm'){eyes().catch(()=>{});return;}
+ if(m.t==='tags'){const s=await eyes(),L=[],M=[.7137,.6628,.6519],D=[.2970,.3017,.2979];for(const c of m.crops){const n=c.w*c.h,x=new Float32Array(3*n);for(let i=0;i<n;i++)for(let k=0;k<3;k++)x[k*n+i]=(c.d[i*4+k]/255-M[k])/D[k];const y=await s.run({x:new ort.Tensor('float32',x,[1,3,c.h,c.w])});L.push(Array.from(y.y.data));postMessage({t:'tagp',id:m.id,f:L.length/m.crops.length});}postMessage({t:'tags',id:m.id,L});return;}
  if(m.t==='see'){await load();postMessage({t:'look'});const t0=performance.now();let pts=null;try{const x=new Float32Array(256*256*3);for(let i=0;i<256*256;i++)for(let k=0;k<3;k++)x[i*3+k]=m.pose[i*4+k]/255;const r=await S.p.run({input_1:new ort.Tensor('float32',x,[1,256,256,3])}),q=r.Identity.data;pts=[];for(let i=0;i<33;i++)pts.push([q[i*5]/256,q[i*5+1]/256,1/(1+Math.exp(-q[i*5+3]))]);}catch(e){pts=null;}
   postMessage({t:'pose',id:m.id,pts});const N=512,x=new Float32Array(3*N*N),M=[123.675,116.28,103.53],D=[58.395,57.12,57.375];for(let y=0;y<m.h;y++)for(let i=0;i<m.w;i++)for(let k=0;k<3;k++)x[k*N*N+y*N+i]=(m.img[(y*m.w+i)*4+k]-M[k])/D[k];
   const r=await S.e.run({x:new ort.Tensor('float32',x,[1,3,N,N])});emb=r.e;postMessage({t:'seen',id:m.id,ms:performance.now()-t0});}

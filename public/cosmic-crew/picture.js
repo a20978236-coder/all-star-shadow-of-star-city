@@ -14,7 +14,7 @@ const med=a=>{if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y);return b[
 const lab=(r,g,b)=>{const l=.30*r+.59*g+.11*b;return[l*.75,(r-l)*1.1,(b-l)*1.1];},dl=(a,b)=>hyp(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 function kmeans(px,k){if(!px.length)return[];const C=[];for(let i=0;i<k;i++)C.push(px[Math.floor((i+.5)/k*px.length)].slice());for(let it=0;it<8;it++){const S=C.map(()=>[0,0,0,0]);for(const p of px){let b=0,bd=1e9;C.forEach((c,i)=>{const d=dl(c,p);if(d<bd){bd=d;b=i;}});S[b][0]+=p[0];S[b][1]+=p[1];S[b][2]+=p[2];S[b][3]++;}S.forEach((s,i)=>{if(s[3]){C[i]=[s[0]/s[3],s[1]/s[3],s[2]/s[3]];C[i].n=s[3];}});}return C.filter(c=>c.n>px.length*.04);}
 /* the cut-out is soft at the edges; near them, decide by whether a pixel looks more like the inside or the outside just around it */
-function refine(rgba,m,w,h){const r=Math.max(5,Math.round(Math.max(w,h)/75)),N=w*h,bx=a=>{const t=new Float32Array(N),o=new Float32Array(N);for(let y=0;y<h;y++){let s=0;for(let x=-r;x<w;x++){if(x+r<w)s+=a[y*w+x+r];if(x-r-1>=0)s-=a[y*w+x-r-1];if(x>=0)t[y*w+x]=s;}}for(let x=0;x<w;x++){let s=0;for(let y=-r;y<h;y++){if(y+r<h)s+=t[(y+r)*w+x];if(y-r-1>=0)s-=t[(y-r-1)*w+x];if(y>=0)o[y*w+x]=s;}}return o;};
+function refine(rgba,m,w,h,r_){const r=r_||Math.max(5,Math.round(Math.max(w,h)/75)),N=w*h,bx=a=>{const t=new Float32Array(N),o=new Float32Array(N);for(let y=0;y<h;y++){let s=0;for(let x=-r;x<w;x++){if(x+r<w)s+=a[y*w+x+r];if(x-r-1>=0)s-=a[y*w+x-r-1];if(x>=0)t[y*w+x]=s;}}for(let x=0;x<w;x++){let s=0;for(let y=-r;y<h;y++){if(y+r<h)s+=t[(y+r)*w+x];if(y-r-1>=0)s-=t[(y-r-1)*w+x];if(y>=0)o[y*w+x]=s;}}return o;};
  const f=new Float32Array(N),b=new Float32Array(N);for(let i=0;i<N;i++){f[i]=m[i]>.88?1:0;b[i]=m[i]<.12?1:0;}const F=bx(f),B=bx(b),CF=[],CB=[];for(let k=0;k<3;k++){const p=new Float32Array(N),q=new Float32Array(N);for(let i=0;i<N;i++){p[i]=f[i]*rgba[i*4+k];q[i]=b[i]*rgba[i*4+k];}CF.push(bx(p));CB.push(bx(q));}
  const o=new Float32Array(N);for(let i=0;i<N;i++){const v=m[i];o[i]=v;if(v<=.05||v>=.95||F[i]<3||B[i]<3)continue;let d=0,n=0;for(let k=0;k<3;k++){const a=CF[k][i]/F[i],c=CB[k][i]/B[i];d+=(rgba[i*4+k]-c)*(a-c);n+=(a-c)*(a-c);}if(n<500)continue;const a=clamp(d/n,0,1),t=clamp(n/6000,0,1)*.75;o[i]=v*(1-t)+a*t*(v<.25?v*4:1)+(v>.75?(1-a)*t*(v-.75)*4:0);}return o;}
 /* ------------------------------------------------ where things are: dots on the picture -> a frame for each body part
@@ -122,5 +122,5 @@ function build(D,pic,J0,o={}){const{w,h}=pic,back=!!o.back;let mask=pic.mask;
   if(!miss.legs&&!miss.shins){const lg=(len(sub(J.kn[0],J.hi[0]))+len(sub(F.an[0],J.kn[0]))+len(sub(J.kn[1],J.hi[1]))+len(sub(F.an[1],J.kn[1])))/2;pr.ll=clamp(Math.pow(lg/U/2.24/1.18,.7),.80,1.26);}if(pr.hh>1.15){pr.tl=clamp(1.04-(pr.hh-1.15)*.35,.88,1);}Object.assign(D.pr,pr);D.base=1;D.lk='';}
  return{miss,hair:hasHair,blocks:D.bx.length,seen,skin:skRGB,H0,FW,FH,HM,pal,grid:{cell,crgb,NX,NY,C,X0,Y1},rgb:rg,mask,w,h,head:hd};}
 /* the picture layer sits still while the hero is reshaped, so blocks keep their colours */
-window.PICTURE={lab,dl,med,kmeans,refine,build,frames,warp,fillIn};
+window.PICTURE={lab,dl,med,kmeans,refine,build,frames,warp,fillIn,pyramid,samp};
 })();

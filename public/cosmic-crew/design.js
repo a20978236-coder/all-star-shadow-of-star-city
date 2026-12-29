@@ -63,7 +63,7 @@ function solids(D){const S=scl(D.pr),p=D.pr,o=[];if(D.base)for(const P of PARTS)
   if(P.k.startsWith('ha')){const q=p.hs;h=P.h.map(v=>v*q);c=[0,-.95*p.al+(q-1)*-.10,0];}
   if(P.k.startsWith('fa')){h[1]=.48*p.al;}
   o.push({P,b:P.b,c,h,q:[0,0,0,1],bv:P.bv*Math.min(1.2,Math.min(...h)/.3)});}
- D.bx.forEach((B,i)=>{const s=S[B.b],rot=B.r&&(B.r[0]||B.r[1]||B.r[2]),g=rot?Math.cbrt(s[0]*s[1]*s[2]):0;o.push({B,i,b:B.b,c:B.p.map((v,k)=>v*s[k]),h:B.h.map((v,k)=>Math.max(.004,v*(rot?g:s[k]))),q:rot?qe(B.r):[0,0,0,1],bv:B.j?0:Math.min(B.m?.12:.07,Math.min(...B.h)*.28)});});return o;}
+ D.bx.forEach((B,i)=>{const s=S[B.b],rot=B.r&&(B.r[0]||B.r[1]||B.r[2]),g=rot?Math.cbrt(s[0]*s[1]*s[2]):0;o.push({B,i,b:B.b,c:B.p.map((v,k)=>v*s[k]),h:B.h.map((v,k)=>Math.max(.004,v*(rot?g:s[k]))),q:rot?qe(B.r):[0,0,0,1],bv:B.j||Math.min(...B.h)<.034?0:/* thin plates have plain edges */Math.min(B.m?.12:.07,Math.min(...B.h)*.28)});});return o;}
 /* where on the skin a point of a box is. a: axis, s: side, p: point in the box, unscaled 0..1 inside */
 function faceUV(o,a,s,p){const h=o.h,z=(p[2]/h[2]),y=p[1]/h[1],x=p[0]/h[0];
  if(o.P){const i=a===0?(s>0?0:1):a===2?(s>0?2:3):s>0?4:5,[n,v0,v1]=o.P.f[i],R=RECT[n];let u,v;if(i===0)u=(1-z)/2;else if(i===1)u=(1+z)/2;else if(i===2)u=(1+x)/2;else if(i===3)u=(1-x)/2;else u=(1-z)/2;v=i<4?(1-y)/2:i===4?(1+x)/2:(1-x)/2;v=v0+(v1-v0)*v;return[(R[0]+.5+u*(R[2]-1))/AW,(R[1]+.5+v*(R[3]-1))/AH];}

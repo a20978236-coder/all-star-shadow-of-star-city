@@ -177,7 +177,7 @@ function build(w,cx,cz,meta){if(cur)drop();const t0=performance.now(),PAL=w.c.ma
  if(w.s==='space'||w.s==='night'||w.s==='dream'){E.planet([cx-900,620,cz-1500],240,mul(AC,.18),mul(AC,.9),ACG,(w.sd%90)/10);E.planet([cx+1300,820,cz-900],110,mul(GLc,.16),mul(GLc,.8),GLO,(w.sd%70)/9+1);if(w.sd%2)E.halo([cx-900,620,cz-1500],380,6,mul(ACG,.8),[.3,.2],.5);}
  for(let i=0;i<12;i++)if(['night','toxic','hell','storm','space'].includes(w.s))mist.push([cx+U(-420,420),7,cz+U(-420,420),36,mul(mix(AC,G2,.5),.42)]);
  for(let i=PO0;i<portals.length;i++)portals[i].gw=1;for(let i=M0;i<mist.length;i++)mist[i].gw=1;for(let i=L0;i<lights.length;i++)lights[i].gw=1;
- /* hand everything over */const LS=S.splice(0);E.addStatic(LS,200,Z);const ns_=solids.slice(S0);solids.length=S0;grid.add(ns_);E.decoZone=dz0;
+ /* hand everything over */const LS=S.splice(0);E.addStatic(LS,200,Z);const ns_=solids.slice(S0);solids.length=S0;if(K.auto)K.auto(LS,ns_,(x,z)=>f.at(x,z));grid.add(ns_);E.decoZone=dz0;
  cur={w,cx,cz,f,g,sol:ns_,L0,A0,M0,ST0,PO0,meta,nb,wn,boxes:LS.length,ms:0,stars:stars.slice(ST0),at:(k)=>{const q=LAY.find(q=>q[0]===k);return[cx+q[1],2.3,cz+q[2]];}};stars.length=ST0;env(w,PAL);cur.ms=performance.now()-t0;return cur;}
 function drop(){if(!cur)return;grid.del(cur.sol);const c=(a,n)=>{for(let i=a.length-1;i>=0;i--)if(a[i].gw)a.splice(i,1);};c(lights);c(mist);c(portals);lampsG.length=cur.A0;E.dropZone(Z);cur=null;}
 /* ------------------------------------------------ sky and light */

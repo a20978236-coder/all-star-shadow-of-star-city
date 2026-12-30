@@ -1,6 +1,7 @@
 /* Star City: the temple gate, Neon City, the rooftops, the docks and the stadium from the videos, joined into one map. */
 window.makeWorld=function(E){
 'use strict';
+const AUTO=[],add0=E.addStatic;E.addStatic=(l,size,z,bed)=>{if(z!==13)AUTO.push({l:l.slice(),z:z||0,bed});add0(l,size,z,bed);};
 const S=[],EMB=[],solids=[],bars=[],pads=[],lights=[],stars=[],slabs=[],spots={},lampsG=[];
 let sd=20261227;const seed={get v(){return sd;},set v(x){sd=x;}};const R=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^(sd>>>15),sd|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;},U=(a,b)=>a+(b-a)*R(),pick=a=>a[Math.floor(R()*a.length)];
 const PI_=Math.PI,Q1=[0,0,0,1],P=84,BH=31,NB=6,EDGE=NB*P+42;
@@ -118,10 +119,45 @@ const VOID=-900;function ground(x,z,yy=1e9){let y=0;if(x>4000){const dx=x-VS.OX;
 /* floor under a point (from height y down) */
 function floorAt(x,z,y,r=.5){let g=ground(x,z,y);for(const s of near(x-r,x+r,z-r,z+r))if(s.y1<=y+.05&&s.y1>g)g=s.y1;return g;}
 function ray(o,d,len,pad=0){let best=len,hit=null,n=null;const x1=o[0]+d[0]*len,z1=o[2]+d[2]*len;const L=near(Math.min(o[0],x1)-pad-.1,Math.max(o[0],x1)+pad+.1,Math.min(o[2],z1)-pad-.1,Math.max(o[2],z1)+pad+.1).slice();for(const s of L){let t0=0,t1=best,ax=-1,sg=0,ok=true;for(let k=0;k<3;k++){const lo=(k===0?s.x0:k===1?s.y0:s.z0)-pad,hi=(k===0?s.x1:k===1?s.y1:s.z1)+pad;if(Math.abs(d[k])<1e-7){if(o[k]<lo||o[k]>hi){ok=false;break;}continue;}let a=(lo-o[k])/d[k],c=(hi-o[k])/d[k],g=-1;if(a>c){const q=a;a=c;c=q;g=1;}if(a>t0){t0=a;ax=k;sg=g;}if(c<t1)t1=c;if(t0>t1){ok=false;break;}}if(ok&&t0<best&&ax>=0){best=t0;hit=s;n=[0,0,0];n[ax]=sg;}}return hit?{t:best,s:hit,n}:null;}
+/* ---------------- everything that looks solid is solid: whatever was built without a collision box gets one that follows its shape */
+const PRO={cyl:()=>1,hex:()=>.93,frus:y=>1-.38*(y*.5+.5),cone:y=>1-.98*(y*.5+.5),pyr:y=>1-.96*(y*.5+.5),sph:y=>Math.sqrt(Math.max(0,1-y*y)),rock:y=>.88*Math.sqrt(Math.max(0,1-y*y*.92)),cry:y=>y<.42?.86:.95*(1-y)/.58+.05};
+function autoSolid(list,nearF,gnd,put,keep,st,wh=0){const kg=new Map(),KC=24,kk=(i,j)=>(i+3000)*8000+j+3000;for(const s of keep)for(let i=Math.floor(s.x0/KC);i<=Math.floor(s.x1/KC);i++)for(let j=Math.floor(s.z0/KC);j<=Math.floor(s.z1/KC);j++){const k=kk(i,j);(kg.get(k)||kg.set(k,[]).get(k)).push(s);}
+ const kept=(x0,x1,y0,y1,z0,z1)=>{for(let i=Math.floor(x0/KC);i<=Math.floor(x1/KC);i++)for(let j=Math.floor(z0/KC);j<=Math.floor(z1/KC);j++){const l=kg.get(kk(i,j));if(l)for(const s of l)if(s.x1>x0&&s.x0<x1&&s.y1>y0&&s.y0<y1&&s.z1>z0&&s.z0<z1)return true;}return false;};
+ const NEW=[];
+ for(const b of list){const m=b.m,h=b.h,g=b.g,t=b.t&&b.t[0];if(m===3||m>=16&&m<=18||g==='leaf'||t===10)continue;const d=h.slice().sort((a,c)=>a-c);if(d[1]<.34||d[2]<.5||d[0]<.045||t===6&&d[0]<.2)continue;
+  const Q=b.q,ax=[E.qrot(Q,[1,0,0]),E.qrot(Q,[0,1,0]),E.qrot(Q,[0,0,1])],e=[0,1,2].map(k=>Math.abs(ax[0][k])*h[0]+Math.abs(ax[1][k])*h[1]+Math.abs(ax[2][k])*h[2]),p=b.p,up=Math.abs(ax[1][1])>(g&&g!=='gab'?.90:.998),lean=!up&&g!=='rock'&&g!=='sph';if(e[1]<.1||lean&&(d[1]<.6||d[2]<1)||g&&d[2]<.7||wh===8&&d[1]<1||wh===3&&d[2]<4)continue;
+  const L=nearF(p[0]-e[0],p[0]+e[0],p[2]-e[2],p[2]+e[2]).slice(),inS=(x,y,z)=>{for(const s of L)if(x>s.x0-.08&&x<s.x1+.08&&y>s.y0-.08&&y<s.y1+.08&&z>s.z0-.08&&z<s.z1+.08)return true;return y<gnd(x,z,y+4)+.22;};
+  let c=0,n=0;for(const i of[-.72,0,.72])for(const j of[-.6,.6])for(const k of[-.72,0,.72]){n++;const v=E.qrot(Q,[i*h[0],j*h[1],k*h[2]]);if(inS(p[0]+v[0],p[1]+v[1],p[2]+v[2]))c++;}if(c/n>=.66)continue;
+  /* a shell with a room in it stays open */if(e[0]>3&&e[1]>1.6&&e[2]>3){if(kept(p[0]-e[0]*.7,p[0]+e[0]*.7,p[1]-e[1]*.8,p[1]+e[1]*.7,p[2]-e[2]*.7,p[2]+e[2]*.7)){st.hol++;if(st.H)st.H.push(['keep',g||'box',m,p.map(v=>v|0),e.map(v=>+v.toFixed(1))].join(' '));continue;}let q=0;if(g!=='rock')for(const s of L)if(!s.au&&s.x0>p[0]-e[0]*.9&&s.x1<p[0]+e[0]*.9&&s.z0>p[2]-e[2]*.9&&s.z1<p[2]+e[2]*.9&&s.y0<p[1]+e[1]*.6&&s.y1>p[1]-e[1]*.6&&s.y1<p[1]+e[1]*.95)q++;if(q>3){st.hol++;if(st.H)st.H.push(['in'+q,g||'box',m,p.map(v=>v|0),e.map(v=>+v.toFixed(1))].join(' '));continue;}}
+  const P=[],add=(x0,x1,y0,y1,z0,z1)=>{if(y1-y0<.12||x1-x0<.12||z1-z0<.12)return;const X=(x0+x1)/2,Z=(z0+z1)/2,Y=(y0+y1)/2,ux=(x1-x0)*.36,uz=(z1-z0)*.36;if(y1<gnd(X,Z,y1+3)+.28)return;if(inS(X,Y,Z)&&inS(X-ux,Y,Z-uz)&&inS(X+ux,Y,Z+uz)&&inS(X-ux,Y,Z+uz)&&inS(X+ux,Y,Z-uz))return;if(kept(x0,x1,y0,y1,z0,z1)){st.kep++;return;}P.push({x0,x1,y0,y1,z0,z1,k:0,au:1});};
+  const round=g&&g!=='gab';
+  if(up||g==='rock'||g==='sph'){/* standing straight: slices from the bottom up, and across where it is turned or round */const rx=up?h[0]:e[0],rz=up?h[2]:e[2],hy=up?h[1]:e[1],ca=up?ax[0][0]:1,sa=up?ax[0][2]:0,fl=ax[1][1]<0?-1:1,pf=g==='gab'?null:PRO[g],ny=!g||g==='cyl'||g==='hex'?1:hy<1.1&&rx<1.1?1:Math.max(2,Math.min(hy>6?4:3,Math.ceil(hy/(rx>6?2.6:1.5))));
+   const flat=!round&&(Math.abs(sa)<.05||Math.abs(ca)<.05);
+   for(let j=0;j<ny;j++){const y0=-1+2*j/ny,y1=y0+2/ny,ym=(y0+y1)/2*fl,f=pf?pf(ym):1,fz=g==='gab'?1-(ym*.5+.5):f;const a=rx*(g==='gab'?1:f),cc=rz*fz;if(a<.16||cc<.16)continue;const Y0=p[1]+y0*hy,Y1=p[1]+y1*hy;
+    if(flat){const x=Math.abs(ca)>.5?a:cc,z=Math.abs(ca)>.5?cc:a;add(p[0]-x,p[0]+x,Y0,Y1,p[2]-z,p[2]+z);continue;}
+    const X=round?Math.sqrt(a*a*ca*ca+cc*cc*sa*sa):Math.abs(ca)*a+Math.abs(sa)*cc,nx=X<1.7?1:Math.min(round?7:10,Math.max(3,Math.ceil(X/(X>8?2.6:1.5))));
+    const span=x=>{if(round){/* ellipse turned by the angle */const A=sa*sa/(a*a)+ca*ca/(cc*cc),B=2*x*ca*sa*(1/(a*a)-1/(cc*cc)),C=x*x*(ca*ca/(a*a)+sa*sa/(cc*cc))-1,D=B*B-4*A*C;if(D<=0)return null;const r=Math.sqrt(D);return[(-B-r)/(2*A),(-B+r)/(2*A)];}
+     let lo=1e9,hi=-1e9;const V=[[a,cc],[a,-cc],[-a,-cc],[-a,cc]].map(v=>[v[0]*ca-v[1]*sa,v[0]*sa+v[1]*ca]);for(let i=0;i<4;i++){const A=V[i],B=V[(i+1)%4];if((A[0]-x)*(B[0]-x)>0)continue;const u=Math.abs(B[0]-A[0])<1e-6?0:(x-A[0])/(B[0]-A[0]),z=A[1]+(B[1]-A[1])*u;lo=Math.min(lo,z);hi=Math.max(hi,z);}return hi>lo?[lo,hi]:null;};
+    if(nx===1){const s=span(0),w=X*.86;if(s)add(p[0]-w,p[0]+w,Y0,Y1,p[2]+s[0]*.88,p[2]+s[1]*.88);continue;}
+    for(let i=0;i<nx;i++){const x0=-X+2*X*i/nx,x1=x0+2*X/nx,s=span((x0+x1)/2);if(s&&s[1]-s[0]>.2)add(p[0]+x0,p[0]+x1,Y0,Y1,p[2]+s[0],p[2]+s[1]);}}}
+  else{/* leaning things: small blocks along the way it leans */const M=Math.max(...h),cs=Math.max(1.05,M/6),N=[0,1,2].map(k=>Math.max(Math.abs(ax[k][0]),Math.abs(ax[k][1]),Math.abs(ax[k][2]))>.996?1:Math.max(1,Math.min(8,Math.round(h[k]/cs))));if(N[0]*N[1]*N[2]>90){st.big++;continue;}
+   const hp=[h[0]/N[0],h[1]/N[1],h[2]/N[2]],E_=[0,1,2].map(k=>(Math.abs(ax[0][k])*hp[0]+Math.abs(ax[1][k])*hp[1]+Math.abs(ax[2][k])*hp[2])*.93);
+   for(let i=0;i<N[0];i++)for(let j=0;j<N[1];j++)for(let k=0;k<N[2];k++){const u=[-h[0]+hp[0]*(2*i+1),-h[1]+hp[1]*(2*j+1),-h[2]+hp[2]*(2*k+1)];if(round&&(u[0]/h[0])**2+(u[2]/h[2])**2>1.1)continue;const v=E.qrot(Q,u);add(p[0]+v[0]-E_[0],p[0]+v[0]+E_[0],p[1]+v[1]-E_[1],p[1]+v[1]+E_[1],p[2]+v[2]-E_[2],p[2]+v[2]+E_[2]);}}
+  if(P.length){st.it++;st.n+=P.length;const k=(g||'box')+(up?'':'/')+' m'+m+' t'+t;st.by[k]=(st.by[k]||0)+P.length;for(const s of P){NEW.push(s);put(s);}}}
+ return NEW;}
+/* places that must stay open: where people arrive, portals, jump pads, stars */
+function keepOut(){const K=[],pt=(p,r,y0,y1)=>K.push({x0:p[0]-r,x1:p[0]+r,y0:p[1]+y0,y1:p[1]+y1,z0:p[2]-r,z1:p[2]+r});for(const k in spots){const p=spots[k];if(p.length>2)pt(p,2.2,.5,6);}for(const s of stars)pt(s,1.1,-1.2,1.6);for(const q of pads)K.push({x0:q.x-2.8,x1:q.x+2.8,y0:q.y+.4,y1:q.y+14,z0:q.z-2.8,z1:q.z+2.8});
+ for(const q of IL.portals){const c=Math.cos(q.yaw),s=Math.sin(q.yaw);for(let i=-5;i<=5;i++){const x=q.p[0]+c*i,z=q.p[2]+s*i;K.push({x0:x-3.2,x1:x+3.2,y0:q.p[1]+.5,y1:q.p[1]+9,z0:z-3.2,z1:z+3.2});}}return K;}
+const AST={H:window.KEEPAUTO?[]:0,it:0,n:0,hol:0,kep:0,big:0,by:{}};{const K=keepOut();for(const a of AUTO){if(a.bed)SEA.on=1;autoSolid(a.l,near,ground,s=>{s.id=gid++;solids.push(s);gAdd(s);},K,AST,a.bed?8:a.z);SEA.on=0;}if(window.KEEPAUTO)window.KEEPAUTO=AUTO.splice(0);AUTO.length=0;}
+/* nobody arrives inside a thing: step aside until there is room */
+for(const k in spots){const p=spots[k];if(p.length<3||p[0]<-4000&&p[2]<2000)continue;const bad=(x,z,y)=>near(x-1.1,x+1.1,z-1.1,z+1.1).some(s=>s.y1>y+1.4&&s.y0<y+5.2);if(!bad(p[0],p[2],p[1]))continue;for(let i=0,ok=0;i<60&&!ok;i++){const a=i*2.4,r=9+i*.35,x=p[0]+Math.cos(a)*r,z=p[2]+Math.sin(a)*r,y=floorAt(x,z,p[1]+1.5);if(Math.abs(y-p[1])<4&&!bad(x,z,y)&&!near(x-3,x+3,z-3,z+3).some(s=>s.y1>y+2&&s.y0<y+14)){p[0]=x;p[1]=y+.05;p[2]=z;ok=1;AST.mv=(AST.mv||'')+k+' ';}}}
+/* take away the new boxes that stand where somebody has to be */
+const clearAt=(p,r=1.6,h=5.5)=>{const L=near(p[0]-r,p[0]+r,p[2]-r,p[2]+r).filter(s=>s.au&&s.y1>p[1]+.6&&s.y0<p[1]+h);if(L.length)gOps.del(L);return L.length;};
+VK.auto=(list,sol,f)=>{const m=new Map();const G=s=>{for(let i=Math.floor(s.x0/CS);i<=Math.floor(s.x1/CS);i++)for(let j=Math.floor(s.z0/CS);j<=Math.floor(s.z1/CS);j++){const k=key(i,j);(m.get(k)||m.set(k,[]).get(k)).push(s);}};sol.forEach(G);let st=0;const o=[],nr=(x0,x1,z0,z1)=>{o.length=0;st++;for(let i=Math.floor(x0/CS);i<=Math.floor(x1/CS);i++)for(let j=Math.floor(z0/CS);j<=Math.floor(z1/CS);j++){const l=m.get(key(i,j));if(l)for(const s of l)if(s.kk!==st){s.kk=st;if(s.x1>x0&&s.x0<x1&&s.z1>z0&&s.z0<z1)o.push(s);}}return o;};autoSolid(list,nr,(x,z)=>f(x,z)??VOID,s=>{sol.push(s);G(s);},keepOut(),AST);};
 E.MV.models.emblems=EMB;const er=new E.Rig('emblems',false);er.set(0,[0,0,0,1],[0,0,0],1);
 /* what you are standing on: 'l' burns, 'w' splashes */
 const kindAt=(x,z,y)=>{if(x>4000){for(const f of VS.uppers){const h=f.at(x,z);if(h!==null&&y>h-6)return f.glow(x,z)>.95?(f.y0>100?'':'l'):'';}const h=VS.main.at(x,z);if(h===null)return'';if(h<-.5&&y<.2)return y<-2?'':'w';const q=VS.main.glow(x,z);if(q>.95){const dx=x-VS.OX;return dx>250&&dx<1120&&z<-520?'l':'';}return'';}if(x<-15000){const f=galF(x,z);if(!f)return'';if(f.wet)return(f.at(x,z)??0)<-.45&&y<.2?'w':'';return f.glow(x,z)>.8&&y<.6?f.burn?'l':f.lq==='acid'?'l':'':'';}if(x<-10000){const f=EV.fields[zoneOf(x,z)];return f&&f.burn&&f.glow(x,z)>.95?'l':'';}if(x<-4000)return'';return Math.abs(x)>EDGE||Math.abs(z)>EDGE?IL.kindAt(x,z):'';};
 /* how steep the land is, for anything that runs on it */
 const terr=(x,z,y)=>{if(x>4000){let h=VS.main.at(x,z)??VOID;for(const f of VS.uppers){const q=f.at(x,z);if(q!==null&&q>h&&y>q-9)h=q;}return h;}if(x<-4000)return ground(x,z,y);return VOID;};
-return{bed,sea:SEA,GAL,IL,VS,SPC,EV,MIR,VOID,zoneOf,kindAt,terr,solids,bars,pads,lights,stars,spots,roofs,lampsG,near,ground,floorAt,ray,portals:IL.portals,EDGE,P,BH,R,count:E.chunks.length};
+return{AST,clearAt,bed,sea:SEA,GAL,IL,VS,SPC,EV,MIR,VOID,zoneOf,kindAt,terr,solids,bars,pads,lights,stars,spots,roofs,lampsG,near,ground,floorAt,ray,portals:IL.portals,EDGE,P,BH,R,count:E.chunks.length};
 };
